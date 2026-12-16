@@ -89,11 +89,9 @@
                 class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)] transition cursor-pointer"
             >
                 <option value="">Semua divisi</option>
-                <option value="Logistik">Logistik</option>
+                <option value="Sumber Daya Manusia (SDM)">Sumber Daya Manusia (SDM)</option>
+                <option value="Teknologi Informasi (TI)">Teknologi Informasi (TI)</option>
                 <option value="Keuangan">Keuangan</option>
-                <option value="SDM">SDM</option>
-                <option value="Teknologi Informasi">Teknologi Informasi</option>
-                <option value="Operasional">Operasional</option>
             </select>
         </div>
 
@@ -347,24 +345,13 @@
                 >
             </div>
 
-            <div>
-                <label class="block text-sm font-semibold text-[var(--text)] mb-1">
-                    Jabatan <span class="text-[var(--danger-solid)]">*</span>
-                </label>
-                <select
-                    id="tambah-jabatan"
-                    name="jabatan"
-                    required
-                    oninvalid="this.setCustomValidity('Jabatan wajib dipilih.')"
-                    onchange="this.setCustomValidity('')"
-                    class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
-                >
-                    <option value="" disabled @selected(! old('jabatan'))>Pilih Jabatan</option>
-                    @foreach($positions as $pos)
-                        <option value="{{ $pos }}" @selected(old('jabatan') === $pos)>{{ $pos }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @php
+                $formDivisions = [
+                    'Sumber Daya Manusia (SDM)',
+                    'Teknologi Informasi (TI)',
+                    'Keuangan',
+                ];
+            @endphp
 
             <div>
                 <label class="block text-sm font-semibold text-[var(--text)] mb-1">
@@ -379,9 +366,26 @@
                     class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
                 >
                     <option value="" disabled @selected(! old('divisi'))>Pilih Divisi</option>
-                    @foreach($divisions as $div)
+                    @foreach($formDivisions as $div)
                         <option value="{{ $div }}" @selected(old('divisi') === $div)>{{ $div }}</option>
                     @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-[var(--text)] mb-1">
+                    Jabatan <span class="text-[var(--danger-solid)]">*</span>
+                </label>
+                <select
+                    id="tambah-jabatan"
+                    name="jabatan"
+                    required
+                    disabled
+                    oninvalid="this.setCustomValidity('Jabatan wajib dipilih.')"
+                    onchange="this.setCustomValidity('')"
+                    class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+                >
+                    <option value="" disabled @selected(! old('jabatan'))>Pilih Divisi terlebih dahulu</option>
                 </select>
             </div>
 
@@ -508,25 +512,6 @@
 
             <div>
                 <label class="block text-sm font-semibold text-[var(--text)] mb-1">
-                    Jabatan <span class="text-[var(--danger-solid)]">*</span>
-                </label>
-                <select
-                    id="edit-jabatan"
-                    name="jabatan"
-                    required
-                    oninvalid="this.setCustomValidity('Jabatan wajib dipilih.')"
-                    onchange="this.setCustomValidity('')"
-                    class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
-                >
-                    <option value="" disabled>Pilih Jabatan</option>
-                    @foreach($positions as $pos)
-                        <option value="{{ $pos }}">{{ $pos }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div>
-                <label class="block text-sm font-semibold text-[var(--text)] mb-1">
                     Divisi <span class="text-[var(--danger-solid)]">*</span>
                 </label>
                 <select
@@ -538,9 +523,25 @@
                     class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
                 >
                     <option value="" disabled>Pilih Divisi</option>
-                    @foreach($divisions as $div)
+                    @foreach($formDivisions as $div)
                         <option value="{{ $div }}">{{ $div }}</option>
                     @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-[var(--text)] mb-1">
+                    Jabatan <span class="text-[var(--danger-solid)]">*</span>
+                </label>
+                <select
+                    id="edit-jabatan"
+                    name="jabatan"
+                    required
+                    oninvalid="this.setCustomValidity('Jabatan wajib dipilih.')"
+                    onchange="this.setCustomValidity('')"
+                    class="w-full h-[40px] px-3 text-sm bg-[var(--surface)] border border-[var(--line-strong)] rounded-[var(--radius-sm)] text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+                >
+                    <option value="" disabled>Pilih Divisi terlebih dahulu</option>
                 </select>
             </div>
 
@@ -703,13 +704,13 @@
                     </div>
 
                     <div class="flex justify-between items-center gap-4 py-3">
-                        <span class="text-sm text-[var(--text-muted)]">Jabatan</span>
-                        <strong id="detail-jabatan" class="text-sm text-right text-[var(--text)]">-</strong>
+                        <span class="text-sm text-[var(--text-muted)]">Divisi</span>
+                        <strong id="detail-divisi" class="text-sm text-right text-[var(--text)]">-</strong>
                     </div>
 
                     <div class="flex justify-between items-center gap-4 py-3">
-                        <span class="text-sm text-[var(--text-muted)]">Divisi</span>
-                        <strong id="detail-divisi" class="text-sm text-right text-[var(--text)]">-</strong>
+                        <span class="text-sm text-[var(--text-muted)]">Jabatan</span>
+                        <strong id="detail-jabatan" class="text-sm text-right text-[var(--text)]">-</strong>
                     </div>
 
                     <div class="flex justify-between items-center gap-4 py-3">
@@ -1056,12 +1057,340 @@
 </div>
 
 @push('scripts')
+<style>
+    .downward-select-wrap {
+        position: relative;
+        width: 100%;
+    }
+    .downward-select-native {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        pointer-events: none;
+        z-index: -1;
+    }
+    .downward-select-trigger {
+        width: 100%;
+        height: 40px;
+        padding: 0 12px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        background-color: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s ease;
+    }
+    .downward-select-trigger:focus,
+    .downward-select-trigger[aria-expanded="true"] {
+        outline: none;
+        border-color: var(--primary);
+    }
+    .downward-select-trigger:disabled {
+        background-color: var(--surface-2);
+        color: var(--text-muted);
+        cursor: not-allowed;
+        opacity: 0.8;
+    }
+    .downward-select-trigger.is-placeholder .downward-select-label {
+        color: var(--text-muted);
+    }
+    .downward-select-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .downward-select-chevron {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        color: var(--text-muted);
+        transition: transform 0.15s ease;
+    }
+    .downward-select-trigger[aria-expanded="true"] .downward-select-chevron {
+        transform: rotate(180deg);
+    }
+    .downward-select-menu {
+        position: fixed;
+        z-index: 9999;
+        background-color: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow);
+        overflow-y: auto;
+        padding: 4px 0;
+    }
+    .downward-select-menu.hidden {
+        display: none;
+    }
+    .downward-select-option {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 8px 12px;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        color: var(--text);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    .downward-select-option:hover:not(:disabled) {
+        background-color: var(--surface-2);
+    }
+    .downward-select-option.is-selected {
+        background-color: var(--primary-soft);
+        color: var(--primary);
+        font-weight: 600;
+    }
+    .downward-select-option:disabled {
+        color: var(--text-muted);
+        cursor: default;
+    }
+</style>
 <script>
+    const downwardSelectRegistry = {};
+
+    function closeAllDownwardSelects(exceptId = null) {
+        Object.keys(downwardSelectRegistry).forEach(id => {
+            if (id === exceptId) return;
+            const item = downwardSelectRegistry[id];
+            item.menu.classList.add('hidden');
+            item.trigger.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function syncDownwardSelect(selectId) {
+        const item = downwardSelectRegistry[selectId];
+        if (!item) return;
+
+        const { select, trigger, labelEl, menu } = item;
+        const selectedOption = select.options[select.selectedIndex];
+        const hasValue = Boolean(select.value);
+
+        labelEl.textContent = selectedOption ? selectedOption.textContent : '';
+        trigger.disabled = select.disabled;
+        trigger.classList.toggle('is-placeholder', !hasValue);
+
+        menu.innerHTML = '';
+        Array.from(select.options).forEach(opt => {
+            if (opt.hidden) return;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'downward-select-option';
+            btn.textContent = opt.textContent;
+            btn.disabled = opt.disabled;
+
+            if (opt.value === select.value && !opt.disabled) {
+                btn.classList.add('is-selected');
+            }
+
+            if (!opt.disabled) {
+                btn.addEventListener('click', () => {
+                    select.value = opt.value;
+                    select.setCustomValidity('');
+                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                    select.dispatchEvent(new Event('input', { bubbles: true }));
+                    syncDownwardSelect(selectId);
+                    closeAllDownwardSelects();
+                    trigger.focus();
+                });
+            }
+
+            menu.appendChild(btn);
+        });
+    }
+
+    function initDownwardSelect(selectId) {
+        const select = document.getElementById(selectId);
+        if (!select || downwardSelectRegistry[selectId]) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'downward-select-wrap';
+        select.parentNode.insertBefore(wrap, select);
+        wrap.appendChild(select);
+
+        select.classList.add('downward-select-native');
+        select.tabIndex = -1;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'downward-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        const labelEl = document.createElement('span');
+        labelEl.className = 'downward-select-label';
+
+        const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        chevron.setAttribute('class', 'downward-select-chevron');
+        chevron.setAttribute('viewBox', '0 0 20 20');
+        chevron.setAttribute('fill', 'currentColor');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('fill-rule', 'evenodd');
+        path.setAttribute('d', 'M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z');
+        path.setAttribute('clip-rule', 'evenodd');
+        chevron.appendChild(path);
+
+        trigger.appendChild(labelEl);
+        trigger.appendChild(chevron);
+        wrap.appendChild(trigger);
+
+        const menu = document.createElement('div');
+        menu.className = 'downward-select-menu hidden';
+        menu.setAttribute('role', 'listbox');
+        document.body.appendChild(menu);
+
+        downwardSelectRegistry[selectId] = { select, trigger, labelEl, menu };
+        syncDownwardSelect(selectId);
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (select.disabled || trigger.disabled) return;
+
+            const isOpen = !menu.classList.contains('hidden');
+            if (isOpen) {
+                closeAllDownwardSelects();
+                return;
+            }
+
+            closeAllDownwardSelects(selectId);
+            syncDownwardSelect(selectId);
+
+            const rect = trigger.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            menu.style.left = `${rect.left}px`;
+            menu.style.top = `${rect.bottom + 4}px`;
+            menu.style.width = `${rect.width}px`;
+            menu.style.maxHeight = `${Math.min(220, Math.max(96, spaceBelow))}px`;
+
+            menu.classList.remove('hidden');
+            trigger.setAttribute('aria-expanded', 'true');
+        });
+
+        select.addEventListener('change', () => syncDownwardSelect(selectId));
+    }
+
+    const JABATAN_BY_DIVISI = {
+        'Sumber Daya Manusia (SDM)': ['Spesialis HR', 'Staf Administrasi'],
+        'Teknologi Informasi (TI)': ['Analis Sistem', 'Staf IT Support'],
+        'Keuangan': ['Akuntan', 'Staf Keuangan'],
+    };
+
+    const LEGACY_DIVISI_ALIAS = {
+        'SDM': 'Sumber Daya Manusia (SDM)',
+        'Teknologi Informasi': 'Teknologi Informasi (TI)',
+    };
+
+    function getPositionsForDivision(divisi) {
+        if (!divisi) return [];
+        if (JABATAN_BY_DIVISI[divisi]) return JABATAN_BY_DIVISI[divisi];
+        const mapped = LEGACY_DIVISI_ALIAS[divisi];
+        return mapped ? (JABATAN_BY_DIVISI[mapped] || []) : [];
+    }
+
+    function updateJabatanByDivisi(divisiSelectId, jabatanSelectId, selectedJabatan = '') {
+        const divisiSelect = document.getElementById(divisiSelectId);
+        const jabatanSelect = document.getElementById(jabatanSelectId);
+        if (!divisiSelect || !jabatanSelect) return;
+
+        const divisi = divisiSelect.value || '';
+        const positions = getPositionsForDivision(divisi);
+
+        jabatanSelect.innerHTML = '';
+
+        if (!divisi) {
+            jabatanSelect.disabled = true;
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = 'Pilih Divisi terlebih dahulu';
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            jabatanSelect.appendChild(placeholder);
+            jabatanSelect.value = '';
+            jabatanSelect.setCustomValidity('');
+            syncDownwardSelect(jabatanSelectId);
+            return;
+        }
+
+        jabatanSelect.disabled = false;
+
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Pilih Jabatan';
+        placeholder.disabled = true;
+        placeholder.selected = !selectedJabatan;
+        jabatanSelect.appendChild(placeholder);
+
+        positions.forEach(pos => {
+            const opt = document.createElement('option');
+            opt.value = pos;
+            opt.textContent = pos;
+            jabatanSelect.appendChild(opt);
+        });
+
+        if (selectedJabatan) {
+            if (!positions.includes(selectedJabatan)) {
+                const legacyOpt = document.createElement('option');
+                legacyOpt.value = selectedJabatan;
+                legacyOpt.textContent = selectedJabatan;
+                legacyOpt.hidden = true;
+                legacyOpt.setAttribute('data-legacy', 'true');
+                jabatanSelect.appendChild(legacyOpt);
+            }
+            jabatanSelect.value = selectedJabatan;
+        } else {
+            jabatanSelect.value = '';
+        }
+
+        jabatanSelect.setCustomValidity('');
+        syncDownwardSelect(jabatanSelectId);
+    }
+
+    initDownwardSelect('tambah-jabatan');
+    initDownwardSelect('edit-jabatan');
+
+    document.getElementById('tambah-divisi')?.addEventListener('change', () => {
+        updateJabatanByDivisi('tambah-divisi', 'tambah-jabatan', '');
+    });
+    document.getElementById('edit-divisi')?.addEventListener('change', () => {
+        updateJabatanByDivisi('edit-divisi', 'edit-jabatan', '');
+    });
+
+    updateJabatanByDivisi('tambah-divisi', 'tambah-jabatan', @json(old('jabatan', '')));
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.downward-select-wrap') && !e.target.closest('.downward-select-menu')) {
+            closeAllDownwardSelects();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeAllDownwardSelects();
+    });
+
+    document.addEventListener('scroll', (e) => {
+        if (e.target && e.target.classList && e.target.classList.contains('downward-select-menu')) return;
+        closeAllDownwardSelects();
+    }, true);
+
+    window.addEventListener('resize', () => closeAllDownwardSelects());
+
     function openModal(id) {
         document.getElementById(id).classList.remove('hidden');
     }
 
     function closeModal(id) {
+        closeAllDownwardSelects();
         document.getElementById(id).classList.add('hidden');
     }
 
@@ -1086,8 +1415,8 @@
 
         document.getElementById('tambah-nik').value = emp.nik || '';
         document.getElementById('tambah-nama').value = emp.nama || '';
-        selectOptionByValue('tambah-jabatan', emp.jabatan);
         selectOptionByValue('tambah-divisi', emp.divisi);
+        updateJabatanByDivisi('tambah-divisi', 'tambah-jabatan', emp.jabatan || '');
 
         const status = emp.status_kerja || 'aktif';
         document.getElementById('tambah-status').value = status;
@@ -1142,6 +1471,7 @@
         }
 
         select.value = value;
+        syncDownwardSelect(selectId);
     }
 
     // Membuka form data KTP untuk seorang karyawan.
@@ -1163,6 +1493,11 @@
         const form = document.getElementById('tambah-form');
 
         form.reset();
+        const tambahDivisiSelect = document.getElementById('tambah-divisi');
+        tambahDivisiSelect.querySelectorAll('option[data-legacy="true"]').forEach(opt => opt.remove());
+        tambahDivisiSelect.value = '';
+        tambahDivisiSelect.setCustomValidity('');
+
         form.action = form.dataset.storeUrl;
         setTambahFormMethod(null);
         document.getElementById('tambah-status').value = 'aktif';
@@ -1170,6 +1505,7 @@
         document.getElementById('tambah-form-title').textContent = 'Tambah karyawan baru';
         document.getElementById('tambah-submit-label').textContent = 'Simpan';
         form.dataset.submitLabel = 'Simpan';
+        updateJabatanByDivisi('tambah-divisi', 'tambah-jabatan', '');
 
         // Sembunyikan notifikasi gagal dari percobaan sebelumnya.
         const tambahErrorAlert = document.getElementById('tambah-error-alert');
@@ -1189,30 +1525,25 @@
     function openEditModal(emp) {
         document.getElementById('edit-nik').value = emp.nik || '';
         document.getElementById('edit-nama').value = emp.nama || '';
-        
-        const jabatanSelect = document.getElementById('edit-jabatan');
-        if (emp.jabatan) {
-            let exists = Array.from(jabatanSelect.options).some(opt => opt.value === emp.jabatan);
-            if (!exists) {
-                const opt = document.createElement('option');
-                opt.value = emp.jabatan;
-                opt.textContent = emp.jabatan;
-                jabatanSelect.appendChild(opt);
-            }
-            jabatanSelect.value = emp.jabatan;
-        }
 
         const divisiSelect = document.getElementById('edit-divisi');
+        divisiSelect.querySelectorAll('option[data-legacy="true"]').forEach(opt => opt.remove());
         if (emp.divisi) {
-            let existsDiv = Array.from(divisiSelect.options).some(opt => opt.value === emp.divisi);
+            const existsDiv = Array.from(divisiSelect.options).some(opt => opt.value === emp.divisi);
             if (!existsDiv) {
                 const opt = document.createElement('option');
                 opt.value = emp.divisi;
                 opt.textContent = emp.divisi;
+                opt.hidden = true;
+                opt.setAttribute('data-legacy', 'true');
                 divisiSelect.appendChild(opt);
             }
             divisiSelect.value = emp.divisi;
+        } else {
+            divisiSelect.value = '';
         }
+
+        updateJabatanByDivisi('edit-divisi', 'edit-jabatan', emp.jabatan || '');
 
         document.getElementById('edit-status').value = emp.status_kerja;
         document.getElementById('edit-form').action = `/karyawan/${emp.id}`;
@@ -1528,7 +1859,8 @@ function openDetailModal(emp, initialTab = 'employee') {
             const rowStatus = row.getAttribute('data-status');
 
             const matchSearch = nik.includes(search) || nama.includes(search);
-            const matchDivisi = !divisi || rowDivisi === divisi;
+            const normalizedRowDivisi = LEGACY_DIVISI_ALIAS[rowDivisi] || rowDivisi;
+            const matchDivisi = !divisi || rowDivisi === divisi || normalizedRowDivisi === divisi;
             const matchStatus = !status || rowStatus === status;
 
             if (matchSearch && matchDivisi && matchStatus) {
@@ -1584,13 +1916,13 @@ function openDetailModal(emp, initialTab = 'employee') {
                 message: 'Nama karyawan tidak boleh mengandung angka atau karakter aneh (hanya huruf, spasi, titik, koma, dan tanda petik).',
             },
             {
-                name: 'jabatan',
-                label: 'Jabatan',
+                name: 'divisi',
+                label: 'Divisi',
                 required: true,
             },
             {
-                name: 'divisi',
-                label: 'Divisi',
+                name: 'jabatan',
+                label: 'Jabatan',
                 required: true,
             },
             {
