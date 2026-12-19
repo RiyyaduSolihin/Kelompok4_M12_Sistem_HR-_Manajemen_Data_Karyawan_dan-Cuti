@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Route;
 // Halaman utama data karyawan
 Route::get('/', [KaryawanController::class, 'index'])->name('employees.index');
 
+// Halaman login HR
+Route::view('/login', 'auth.login')->name('login');
+
 // Menyimpan data karyawan baru
 Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
 
