@@ -126,6 +126,14 @@ class Employee extends Model
     }
 
     /**
+     * Relasi ke Jatah Cuti Tahunan Karyawan (M12-US3)
+     */
+    public function leaveQuotas(): HasMany
+    {
+        return $this->hasMany(LeaveQuota::class, 'employee_id')->orderBy('tahun', 'desc');
+    }
+
+    /**
      * Mencatat riwayat perubahan status kepegawaian (aktif / nonaktif / re-aktivasi)
      */
     public function recordStatusHistory(

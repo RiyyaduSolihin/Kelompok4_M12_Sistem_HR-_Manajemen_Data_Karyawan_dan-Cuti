@@ -74,7 +74,8 @@
                 { name: "1. Autentikasi & Perjanjian User (4 Modul)", description: "Endpoint Login, Cek Profil/Role, dan Logout" },
                 { name: "2. Karyawan Aktif (Hanya HR)", description: "Endpoint kontrak data karyawan aktif (Diselaraskan: /api/employees/active, /api/employees/aktif, /api/karyawan/aktif)" },
                 { name: "3. Data Karyawan / Employees (Identik)", description: "HR dapat mengambil seluruh data karyawan; User biasa hanya dapat mengambil datanya sendiri" },
-                { name: "4. Deaktivasi Karyawan (Hanya HR)", description: "Menonaktifkan karyawan dan mencatat tanggal berhenti tanpa hard delete" }
+                { name: "4. Deaktivasi Karyawan (Hanya HR)", description: "Menonaktifkan karyawan dan mencatat tanggal berhenti tanpa hard delete" },
+                { name: "5. Jatah Cuti Tahunan (M12-US3)", description: "Pengaturan jatah cuti tahunan per karyawan (standar 12 hari/tahun), sinkronisasi sisa cuti, dan validasi bilangan bulat positif" }
             ],
             paths: {
                 "/api/login": {
@@ -275,6 +276,139 @@
                             "200": { description: "Riwayat status aktif/nonaktif karyawan berhasil diambil" }
                         }
                     }
+                },
+                "/api/leave-quotas": {
+                    get: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Melihat daftar jatah cuti tahunan (HR: semua | Employee: milik sendiri)",
+                        description: "Identik dengan `GET /api/jatah-cuti`. Mendukung filter `?tahun=2026` dan `?employee_id=1`.",
+                        parameters: [
+                            { name: "tahun", in: "query", required: false, schema: { type: "integer", example: 2026 } },
+                            { name: "employee_id", in: "query", required: false, schema: { type: "integer", example: 2 } }
+                        ],
+                        responses: {
+                            "200": { description: "Daftar jatah cuti tahunan berhasil diambil" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Employee mencoba melihat kuota karyawan lain" }
+                        }
+                    },
+                    post: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Menetapkan jatah cuti tahunan karyawan (standar 12 hari/tahun) — HANYA HR",
+                        description: "Identik dengan `POST /api/jatah-cuti`. Jika `jatah_cuti` tidak diisi, otomatis memakai standar 12 hari/tahun dan menyinkronkan `sisa_cuti` sama dengan `jatah_cuti`. Memvalidasi bilangan bulat positif (> 0).",
+                        requestBody: {
+                            required: true,
+                            content: {
+                                "application/json": {
+                                    schema: { $ref: "#/components/schemas/LeaveQuotaInput" }
+                                }
+                            }
+                        },
+                        responses: {
+                            "201": { description: "Jatah cuti tahunan berhasil ditetapkan dan sisa cuti tersinkronisasi" },
+                            "403": { description: "Akses ditolak (Bukan HR)" },
+                            "422": { description: "Validasi gagal (bukan bilangan bulat positif, karyawan nonaktif, atau kuota tahun tersebut sudah ada)" }
+                        }
+                    }
+                },
+                "/api/leave-quotas/initialize": {
+                    post: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Inisialisasi massal jatah cuti standar (12 hari/tahun) untuk seluruh karyawan aktif — HANYA HR",
+                        description: "Identik dengan `POST /api/jatah-cuti/inisialisasi`. Membuat catatan kuota cuti tahunan bagi seluruh karyawan berstatus `aktif` yang belum memiliki kuota di tahun terpilih.",
+                        requestBody: {
+                            required: false,
+                            content: {
+                                "application/json": {
+                                    schema: {
+                                        type: "object",
+                                        properties: {
+                                            tahun: { type: "integer", example: 2026 },
+                                            jatah_cuti: { type: "integer", minimum: 1, example: 12, description: "Default 12 hari/tahun (bilangan bulat positif)" }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        responses: {
+                            "201": { description: "Inisialisasi jatah cuti massal berhasil" },
+                            "403": { description: "Akses ditolak (Bukan HR)" },
+                            "422": { description: "Validasi gagal (jatah_cuti atau tahun tidak valid)" }
+                        }
+                    }
+                },
+                "/api/leave-quotas/{id}": {
+                    get: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Detail jatah cuti tahunan berdasarkan ID (HR: bebas | Employee: milik sendiri)",
+                        description: "Identik dengan `GET /api/jatah-cuti/{id}`.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        responses: {
+                            "200": { description: "Detail jatah cuti berhasil diambil" },
+                            "403": { description: "Akses ditolak" },
+                            "404": { description: "Data jatah cuti tidak ditemukan" }
+                        }
+                    },
+                    put: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Memperbarui jatah cuti & menyinkronkan sisa cuti otomatis — HANYA HR",
+                        description: "Identik dengan `PUT /api/jatah-cuti/{id}`. Otomatis menghitung ulang `sisa_cuti = jatah_cuti_baru - cuti_terpakai` dan menolak nilai bukan bilangan bulat positif atau lebih kecil dari cuti yang sudah terpakai.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        requestBody: {
+                            required: true,
+                            content: {
+                                "application/json": {
+                                    schema: {
+                                        type: "object",
+                                        required: ["jatah_cuti"],
+                                        properties: {
+                                            jatah_cuti: { type: "integer", minimum: 1, example: 15, description: "Bilangan bulat positif (>= 1)" },
+                                            tahun: { type: "integer", example: 2026 }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        responses: {
+                            "200": { description: "Jatah cuti diperbarui dan sisa cuti tersinkronisasi" },
+                            "403": { description: "Akses ditolak (Bukan HR)" },
+                            "404": { description: "Data jatah cuti tidak ditemukan" },
+                            "422": { description: "Validasi gagal (bukan bilangan bulat positif atau lebih kecil dari cuti terpakai)" }
+                        }
+                    },
+                    delete: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Menghapus data jatah cuti (jika belum terpakai) — HANYA HR",
+                        description: "Identik dengan `DELETE /api/jatah-cuti/{id}`.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        responses: {
+                            "200": { description: "Data jatah cuti berhasil dihapus" },
+                            "403": { description: "Akses ditolak (Bukan HR)" },
+                            "422": { description: "Tidak dapat dihapus karena cuti sudah terpakai" }
+                        }
+                    }
+                },
+                "/api/employees/{employeeId}/leave-quotas": {
+                    get: {
+                        tags: ["5. Jatah Cuti Tahunan (M12-US3)"],
+                        summary: "Melihat jatah cuti tahunan berdasarkan ID Karyawan",
+                        description: "Identik dengan `GET /api/karyawan/{employeeId}/jatah-cuti`.",
+                        parameters: [
+                            { name: "employeeId", in: "path", required: true, schema: { type: "integer", example: 2 } },
+                            { name: "tahun", in: "query", required: false, schema: { type: "integer", example: 2026 } }
+                        ],
+                        responses: {
+                            "200": { description: "Data jatah cuti karyawan berhasil diambil" },
+                            "403": { description: "Employee mencoba melihat jatah cuti karyawan lain" },
+                            "404": { description: "Data karyawan tidak ditemukan" }
+                        }
+                    }
                 }
             },
             components: {
@@ -311,6 +445,15 @@
                             status_perkawinan: { type: "string", example: "Belum Kawin" },
                             pekerjaan_ktp: { type: "string", example: "Karyawan Swasta" },
                             kewarganegaraan: { type: "string", enum: ["WNI", "WNA"], example: "WNI" }
+                        }
+                    },
+                    LeaveQuotaInput: {
+                        type: "object",
+                        required: ["employee_id"],
+                        properties: {
+                            employee_id: { type: "integer", example: 2, description: "ID karyawan aktif" },
+                            tahun: { type: "integer", minimum: 2000, maximum: 2100, example: 2026, description: "Tahun periode cuti (default tahun berjalan)" },
+                            jatah_cuti: { type: "integer", minimum: 1, maximum: 365, example: 12, description: "Kuota cuti tahunan dalam hari. Wajib bilangan bulat positif (default standar 12 hari/tahun)" }
                         }
                     }
                 }

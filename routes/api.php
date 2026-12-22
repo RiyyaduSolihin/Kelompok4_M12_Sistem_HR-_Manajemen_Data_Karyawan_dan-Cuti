@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\LeaveQuotaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -60,3 +61,23 @@ Route::apiResource('employees', EmployeeController::class)->names('api.employees
 Route::apiResource('karyawan', EmployeeController::class)->names('api.karyawan')->parameters([
     'karyawan' => 'employee',
 ])->except(['destroy']);
+
+/*
+|--------------------------------------------------------------------------
+| 5. Endpoint Pengaturan Jatah Cuti Tahunan (M12-US3)
+|    - GET /api/leave-quotas & /api/jatah-cuti: HR (semua), Employee (milik sendiri)
+|    - GET /api/employees/{employeeId}/leave-quotas & /api/karyawan/{employeeId}/jatah-cuti
+|    - POST /api/leave-quotas/initialize & /api/jatah-cuti/inisialisasi: Hanya HR (default 12 hari)
+|    - POST, PUT/PATCH, DELETE: Hanya HR (validasi bilangan bulat positif + sinkronisasi sisa_cuti)
+|--------------------------------------------------------------------------
+*/
+Route::post('/leave-quotas/initialize', [LeaveQuotaController::class, 'initialize']);
+Route::post('/jatah-cuti/inisialisasi', [LeaveQuotaController::class, 'initialize']);
+
+Route::get('/employees/{employeeId}/leave-quotas', [LeaveQuotaController::class, 'byEmployee']);
+Route::get('/karyawan/{employeeId}/jatah-cuti', [LeaveQuotaController::class, 'byEmployee']);
+
+Route::apiResource('leave-quotas', LeaveQuotaController::class)->names('api.leave-quotas');
+Route::apiResource('jatah-cuti', LeaveQuotaController::class)->names('api.jatah-cuti')->parameters([
+    'jatah-cuti' => 'leave_quota',
+]);

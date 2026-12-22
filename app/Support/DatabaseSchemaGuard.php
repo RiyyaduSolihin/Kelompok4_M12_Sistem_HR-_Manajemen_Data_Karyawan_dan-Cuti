@@ -140,6 +140,20 @@ class DatabaseSchemaGuard
             )
         ');
 
+        // Tabel jatah cuti tahunan karyawan (M12-US3)
+        DB::statement('
+            CREATE TABLE IF NOT EXISTS leave_quotas (
+                id BIGSERIAL PRIMARY KEY,
+                employee_id BIGINT NOT NULL REFERENCES employees(id) ON DELETE CASCADE,
+                tahun SMALLINT NOT NULL CHECK (tahun >= 2000 AND tahun <= 2100),
+                jatah_cuti INTEGER NOT NULL DEFAULT 12 CHECK (jatah_cuti > 0),
+                sisa_cuti INTEGER NOT NULL DEFAULT 12 CHECK (sisa_cuti >= 0 AND sisa_cuti <= jatah_cuti),
+                created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
+                CONSTRAINT leave_quotas_employee_tahun_unique UNIQUE (employee_id, tahun)
+            )
+        ');
+
         // Lepas constraint NOT NULL pada semua kolom opsional lintas modul (kecuali id dan nik)
         DB::statement("
             DO \$\$
