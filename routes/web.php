@@ -10,6 +10,9 @@ Route::get('/', [KaryawanController::class, 'index'])->name('employees.index');
 // Halaman login HR
 Route::view('/login', 'auth.login')->name('login');
 
+// Halaman jatah cuti tahunan (tampilan saja, data masih contoh)
+Route::view('/jatah-cuti', 'leave-quotas.index')->name('jatah-cuti.index');
+
 // Menyimpan data karyawan baru
 Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
 
