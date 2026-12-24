@@ -2,9 +2,30 @@
 
 use App\Models\Employee;
 use App\Models\LeaveQuota;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
+
+function actAsHrUser(): User
+{
+    $hrEmp = Employee::create([
+        'nik' => 'EMP-9001',
+        'nama' => 'Admin HR Uji',
+        'jabatan' => 'HR Manager',
+        'divisi' => 'SDM',
+        'status_kerja' => 'aktif',
+        'tanggal_aktif' => now()->toDateString(),
+    ]);
+
+    return User::create([
+        'name' => 'Admin HR Uji',
+        'email' => fake()->unique()->safeEmail(),
+        'password' => bcrypt('password123'),
+        'role' => 'Admin HR',
+        'employee_id' => $hrEmp->id,
+    ]);
+}
 
 function makeWebEmployee(array $overrides = []): Employee
 {
@@ -17,6 +38,10 @@ function makeWebEmployee(array $overrides = []): Employee
         'tanggal_aktif' => now()->toDateString(),
     ], $overrides));
 }
+
+beforeEach(function () {
+    $this->actingAs(actAsHrUser());
+});
 
 it('menampilkan data karyawan aktif dari database dan menyembunyikan karyawan nonaktif di halaman jatah cuti', function () {
     $aktifSudahDiatur = makeWebEmployee(['nik' => 'EMP-1001', 'nama' => 'Rani Kusumawati', 'status_kerja' => 'aktif']);

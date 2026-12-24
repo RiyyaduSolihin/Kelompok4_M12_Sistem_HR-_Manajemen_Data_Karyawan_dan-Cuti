@@ -12,22 +12,37 @@
 <body class="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4 py-10 antialiased">
 
     <main class="w-full max-w-[460px] bg-[var(--surface)] border border-[var(--line)] rounded-[var(--radius-lg)] shadow-[var(--shadow)] px-6 sm:px-8 py-8">
-        <h1 class="text-center text-2xl font-bold font-head text-[var(--text)] tracking-tight mb-8">
+        <h1 class="text-center text-2xl font-bold font-head text-[var(--text)] tracking-tight mb-2">
             LOGIN HR
         </h1>
+        <p class="text-center text-xs text-[var(--text-muted)] mb-6">
+            Masuk menggunakan akun Email khusus HR untuk mengelola data karyawan &amp; cuti.
+        </p>
 
-        <form action="#" method="POST" class="flex flex-col">
+        @if(session('status'))
+            <div class="mb-5 bg-[var(--success-bg)] border-l-4 border-[var(--success-solid)] p-3 rounded-[var(--radius-sm)] text-xs font-semibold text-[var(--success-fg)]">
+                {{ session('status') }}
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="mb-5 bg-[var(--danger-bg)] border-l-4 border-[var(--danger-solid)] p-3 rounded-[var(--radius-sm)] text-xs font-semibold text-[var(--danger-fg)]">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <form action="{{ route('login.authenticate') }}" method="POST" class="flex flex-col">
             @csrf
 
-            <!-- Username -->
+            <!-- Email HR -->
             <div class="mb-5">
-                <label for="username" class="block text-sm font-semibold text-[var(--text)] mb-2">Username</label>
+                <label for="username" class="block text-sm font-semibold text-[var(--text)] mb-2">Email HR</label>
                 <input
-                    type="text"
+                    type="email"
                     id="username"
                     name="username"
                     value="{{ old('username') }}"
-                    placeholder="Username..."
+                    placeholder="Contoh: hr@araya.com"
                     autocomplete="username"
                     required
                     autofocus

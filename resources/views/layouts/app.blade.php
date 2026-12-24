@@ -88,14 +88,33 @@
             </button>
 
             <!-- Profil User -->
-            <div class="flex items-center gap-2.5 py-1 px-2 rounded-[var(--radius-sm)] hover:bg-[var(--surface-2)] transition cursor-pointer">
+            <div class="flex items-center gap-2.5 py-1 px-2 rounded-[var(--radius-sm)]">
                 <div class="w-8 h-8 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center font-semibold text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                     </svg>
                 </div>
-                <span class="text-sm font-semibold text-[var(--text)] hidden sm:inline">Admin HR</span>
+                <div class="hidden sm:flex flex-col leading-tight">
+                    <span class="text-sm font-semibold text-[var(--text)]">{{ auth()->user()->name ?? 'Admin HR' }}</span>
+                    @if(auth()->user()?->email)
+                        <span class="text-[11px] text-[var(--text-muted)]">{{ auth()->user()->email }}</span>
+                    @endif
+                </div>
             </div>
+
+            <!-- Tombol Keluar (Logout) -->
+            @auth
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button
+                        type="submit"
+                        title="Keluar dari akun HR"
+                        class="h-[34px] px-3 rounded-[var(--radius-sm)] border border-[var(--line-strong)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--danger-fg)] hover:border-[var(--danger-solid)] hover:bg-[var(--danger-bg)] transition cursor-pointer"
+                    >
+                        Keluar
+                    </button>
+                </form>
+            @endauth
         </div>
     </header>
 
