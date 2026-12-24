@@ -3,28 +3,11 @@
 @section('title', 'Jatah Cuti Tahunan - Araya Business Hub')
 
 @php
-    /*
-     * DATA CONTOH (sementara) — tampilan saja.
-     * Nanti diganti backend dengan data dari controller / API jatah cuti:
-     * - $tahun        : tahun yang sedang ditampilkan
-     * - $years        : daftar pilihan tahun
-     * - $defaultQuota : jatah cuti standar (12 hari)
-     * - $quotaRows    : karyawan aktif + jatah cuti pada $tahun
-     *                   (jatah_cuti = null berarti "Belum diatur")
-     */
     $tahun = $tahun ?? (int) date('Y');
     $years = $years ?? [$tahun + 1, $tahun, $tahun - 1];
     $defaultQuota = $defaultQuota ?? 12;
-    $quotaRows = $quotaRows ?? [
-        ['id' => 1, 'nik' => 'EMP-1001', 'nama' => 'Rani Kusumawati', 'jabatan' => 'HR Manager', 'divisi' => 'SDM', 'jatah_cuti' => 12, 'terpakai' => 2],
-        ['id' => 2, 'nik' => 'EMP-1002', 'nama' => 'Andi Pratama', 'jabatan' => 'Software Engineer', 'divisi' => 'Teknologi Informasi', 'jatah_cuti' => 12, 'terpakai' => 0],
-        ['id' => 3, 'nik' => 'EMP-1003', 'nama' => 'Sinta Maharani', 'jabatan' => 'Staff Keuangan', 'divisi' => 'Keuangan', 'jatah_cuti' => 12, 'terpakai' => 3],
-        ['id' => 4, 'nik' => 'EMP-1004', 'nama' => 'Budi Santoso', 'jabatan' => 'Analis Data', 'divisi' => 'Teknologi Informasi', 'jatah_cuti' => null, 'terpakai' => 0],
-        ['id' => 5, 'nik' => 'EMP-1005', 'nama' => 'Lestari Wulandari', 'jabatan' => 'Spesialis Rekrutmen', 'divisi' => 'SDM', 'jatah_cuti' => 12, 'terpakai' => 0],
-        ['id' => 6, 'nik' => 'EMP-1006', 'nama' => 'Dewi Anggraini', 'jabatan' => 'Staff Operasional', 'divisi' => 'Operasional', 'jatah_cuti' => null, 'terpakai' => 0],
-        ['id' => 7, 'nik' => 'EMP-1007', 'nama' => 'Rizky Pratama', 'jabatan' => 'Admin Gudang', 'divisi' => 'Logistik', 'jatah_cuti' => 12, 'terpakai' => 1],
-    ];
-    $divisions = collect($quotaRows)->pluck('divisi')->unique()->sort()->values();
+    $quotaRows = $quotaRows ?? [];
+    $divisions = collect($quotaRows)->pluck('divisi')->filter()->unique()->sort()->values();
 @endphp
 
 @section('content')
@@ -62,8 +45,8 @@
                 </select>
             </form>
 
-            <!-- Terapkan Standar 12 Hari (action diisi backend) -->
-            <form action="#" method="POST">
+            <!-- Terapkan Standar 12 Hari -->
+            <form action="{{ route('jatah-cuti.initialize') }}" method="POST">
                 @csrf
                 <input type="hidden" name="tahun" value="{{ $tahun }}">
                 <button
@@ -223,7 +206,7 @@
                                 <button
                                     type="button"
                                     onclick="openQuotaModal(@js([
-                                        'url' => '#',
+                                        'url' => route('jatah-cuti.upsert', $row['id']),
                                         'nama' => $row['nama'],
                                         'nik' => $row['nik'],
                                         'jatah' => $row['jatah_cuti'] ?? $defaultQuota,
@@ -254,7 +237,7 @@
         <!-- Footer Tabel: Jumlah Data & Halaman -->
         <div class="p-4 border-t border-[var(--line)] bg-[var(--surface)] flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span id="quota-footer-count">
-                Menampilkan 1–{{ count($quotaRows) }} dari {{ count($quotaRows) }} karyawan aktif
+                Menampilkan {{ count($quotaRows) > 0 ? '1–' . count($quotaRows) : '0' }} dari {{ count($quotaRows) }} karyawan aktif
             </span>
             <div class="inline-flex items-center gap-1 font-head">
                 <span class="w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] cursor-not-allowed opacity-40">‹</span>

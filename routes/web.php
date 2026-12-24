@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\JatahCutiController;
 use App\Http\Controllers\KaryawanController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,8 +11,10 @@ Route::get('/', [KaryawanController::class, 'index'])->name('employees.index');
 // Halaman login HR
 Route::view('/login', 'auth.login')->name('login');
 
-// Halaman jatah cuti tahunan (tampilan saja, data masih contoh)
-Route::view('/jatah-cuti', 'leave-quotas.index')->name('jatah-cuti.index');
+// Halaman jatah cuti tahunan (M12-US3 — terhubung ke backend & tabel leave_quotas)
+Route::get('/jatah-cuti', [JatahCutiController::class, 'index'])->name('jatah-cuti.index');
+Route::post('/jatah-cuti/inisialisasi', [JatahCutiController::class, 'initialize'])->name('jatah-cuti.initialize');
+Route::put('/jatah-cuti/{employeeId}', [JatahCutiController::class, 'upsert'])->name('jatah-cuti.upsert');
 
 // Menyimpan data karyawan baru
 Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');
