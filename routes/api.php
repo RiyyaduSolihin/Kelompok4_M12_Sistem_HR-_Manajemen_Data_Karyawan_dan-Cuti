@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\LeaveQuotaController;
+use App\Http\Controllers\Api\LeaveRequestController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -81,3 +82,24 @@ Route::apiResource('leave-quotas', LeaveQuotaController::class)->names('api.leav
 Route::apiResource('jatah-cuti', LeaveQuotaController::class)->names('api.jatah-cuti')->parameters([
     'jatah-cuti' => 'leave_quota',
 ]);
+
+/*
+|--------------------------------------------------------------------------
+| 6. Endpoint Pengajuan Cuti Karyawan (M12-US4)
+|    - GET /api/leave-requests & /api/pengajuan-cuti: HR (semua), Employee (milik sendiri)
+|    - GET /api/employees/{employeeId}/leave-requests & /api/karyawan/{employeeId}/pengajuan-cuti
+|    - POST /api/leave-requests & /api/pengajuan-cuti: Pengajuan cuti baru (status 'pending',
+|      validasi kecukupan sisa_cuti & rentang tanggal tidak bertabrakan)
+|    - DELETE /api/leave-requests/{id} & /api/pengajuan-cuti/{id}: Batalkan pengajuan pending
+|--------------------------------------------------------------------------
+*/
+Route::get('/employees/{employeeId}/leave-requests', [LeaveRequestController::class, 'byEmployee']);
+Route::get('/karyawan/{employeeId}/pengajuan-cuti', [LeaveRequestController::class, 'byEmployee']);
+
+Route::apiResource('leave-requests', LeaveRequestController::class)
+    ->names('api.leave-requests')
+    ->only(['index', 'store', 'show', 'destroy']);
+Route::apiResource('pengajuan-cuti', LeaveRequestController::class)
+    ->names('api.pengajuan-cuti')
+    ->parameters(['pengajuan-cuti' => 'leave_request'])
+    ->only(['index', 'store', 'show', 'destroy']);

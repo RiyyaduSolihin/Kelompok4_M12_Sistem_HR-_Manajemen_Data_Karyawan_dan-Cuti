@@ -134,6 +134,14 @@ class Employee extends Model
     }
 
     /**
+     * Relasi ke Pengajuan Cuti Karyawan (M12-US4 & M12-US5)
+     */
+    public function leaveRequests(): HasMany
+    {
+        return $this->hasMany(LeaveRequest::class, 'employee_id')->orderBy('tanggal_mulai', 'desc');
+    }
+
+    /**
      * Mencatat riwayat perubahan status kepegawaian (aktif / nonaktif / re-aktivasi)
      */
     public function recordStatusHistory(

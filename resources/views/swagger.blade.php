@@ -75,7 +75,8 @@
                 { name: "2. Karyawan Aktif (Hanya HR)", description: "Endpoint kontrak data karyawan aktif (Diselaraskan: /api/employees/active, /api/employees/aktif, /api/karyawan/aktif)" },
                 { name: "3. Data Karyawan / Employees (Identik)", description: "HR dapat mengambil seluruh data karyawan; User biasa hanya dapat mengambil datanya sendiri" },
                 { name: "4. Deaktivasi Karyawan (Hanya HR)", description: "Menonaktifkan karyawan dan mencatat tanggal berhenti tanpa hard delete" },
-                { name: "5. Jatah Cuti Tahunan (M12-US3)", description: "Pengaturan jatah cuti tahunan per karyawan (standar 12 hari/tahun), sinkronisasi sisa cuti, dan validasi bilangan bulat positif" }
+                { name: "5. Jatah Cuti Tahunan (M12-US3)", description: "Pengaturan jatah cuti tahunan per karyawan (standar 12 hari/tahun), sinkronisasi sisa cuti, dan validasi bilangan bulat positif" },
+                { name: "6. Pengajuan Cuti Karyawan (M12-US4)", description: "Pengajuan cuti karyawan (status awal 'pending') dengan validasi kecukupan sisa_cuti dan rentang tanggal tidak bertabrakan" }
             ],
             paths: {
                 "/api/login": {
@@ -409,6 +410,87 @@
                             "404": { description: "Data karyawan tidak ditemukan" }
                         }
                     }
+                },
+                "/api/leave-requests": {
+                    get: {
+                        tags: ["6. Pengajuan Cuti Karyawan (M12-US4)"],
+                        summary: "Melihat daftar pengajuan cuti (HR: semua | Employee: milik sendiri)",
+                        description: "Identik dengan `GET /api/pengajuan-cuti`. Mendukung filter `?status=pending|disetujui|ditolak`, `?tahun=2026`, dan `?employee_id=2`.",
+                        parameters: [
+                            { name: "status", in: "query", required: false, schema: { type: "string", enum: ["pending", "disetujui", "ditolak"] } },
+                            { name: "tahun", in: "query", required: false, schema: { type: "integer", example: 2026 } },
+                            { name: "employee_id", in: "query", required: false, schema: { type: "integer", example: 2 } }
+                        ],
+                        responses: {
+                            "200": { description: "Daftar pengajuan cuti berhasil diambil" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Employee mencoba melihat pengajuan cuti karyawan lain" }
+                        }
+                    },
+                    post: {
+                        tags: ["6. Pengajuan Cuti Karyawan (M12-US4)"],
+                        summary: "Mengajukan cuti baru (status awal: pending) — validasi sisa_cuti & anti-tabrakan tanggal",
+                        description: "Identik dengan `POST /api/pengajuan-cuti`. `jumlah_hari` dihitung otomatis inklusif dari `tanggal_mulai` s/d `tanggal_selesai`. Memvalidasi kecukupan `sisa_cuti` (memperhitungkan pengajuan `pending` lain) serta memastikan rentang tanggal tidak bertabrakan dengan pengajuan `pending` atau `disetujui`.",
+                        requestBody: {
+                            required: true,
+                            content: {
+                                "application/json": {
+                                    schema: { $ref: "#/components/schemas/LeaveRequestInput" }
+                                }
+                            }
+                        },
+                        responses: {
+                            "201": { description: "Pengajuan cuti berhasil dikirim dengan status pending" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Employee mencoba mengajukan cuti atas nama karyawan lain" },
+                            "422": { description: "Validasi gagal (sisa cuti tidak cukup, tanggal bertabrakan, kuota belum diatur, atau format tanggal tidak valid)" }
+                        }
+                    }
+                },
+                "/api/leave-requests/{id}": {
+                    get: {
+                        tags: ["6. Pengajuan Cuti Karyawan (M12-US4)"],
+                        summary: "Detail 1 pengajuan cuti (HR: bebas | Employee: milik sendiri)",
+                        description: "Identik dengan `GET /api/pengajuan-cuti/{id}`.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        responses: {
+                            "200": { description: "Detail pengajuan cuti berhasil diambil" },
+                            "403": { description: "Akses ditolak" },
+                            "404": { description: "Data pengajuan cuti tidak ditemukan" }
+                        }
+                    },
+                    delete: {
+                        tags: ["6. Pengajuan Cuti Karyawan (M12-US4)"],
+                        summary: "Membatalkan pengajuan cuti yang masih berstatus pending",
+                        description: "Identik dengan `DELETE /api/pengajuan-cuti/{id}`. Hanya dapat dibatalkan oleh pemilik pengajuan atau Admin HR selama status masih `pending`.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        responses: {
+                            "200": { description: "Pengajuan cuti berhasil dibatalkan" },
+                            "403": { description: "Akses ditolak" },
+                            "422": { description: "Pengajuan cuti yang sudah diproses tidak dapat dibatalkan" }
+                        }
+                    }
+                },
+                "/api/employees/{employeeId}/leave-requests": {
+                    get: {
+                        tags: ["6. Pengajuan Cuti Karyawan (M12-US4)"],
+                        summary: "Riwayat pengajuan cuti & ringkasan kuota cuti milik 1 karyawan",
+                        description: "Identik dengan `GET /api/karyawan/{employeeId}/pengajuan-cuti`.",
+                        parameters: [
+                            { name: "employeeId", in: "path", required: true, schema: { type: "integer", example: 2 } },
+                            { name: "tahun", in: "query", required: false, schema: { type: "integer", example: 2026 } },
+                            { name: "status", in: "query", required: false, schema: { type: "string", enum: ["pending", "disetujui", "ditolak"] } }
+                        ],
+                        responses: {
+                            "200": { description: "Riwayat pengajuan cuti karyawan berhasil diambil" },
+                            "403": { description: "Employee mencoba melihat pengajuan cuti karyawan lain" },
+                            "404": { description: "Data karyawan tidak ditemukan" }
+                        }
+                    }
                 }
             },
             components: {
@@ -454,6 +536,16 @@
                             employee_id: { type: "integer", example: 2, description: "ID karyawan aktif" },
                             tahun: { type: "integer", minimum: 2000, maximum: 2100, example: 2026, description: "Tahun periode cuti (default tahun berjalan)" },
                             jatah_cuti: { type: "integer", minimum: 1, maximum: 365, example: 12, description: "Kuota cuti tahunan dalam hari. Wajib bilangan bulat positif (default standar 12 hari/tahun)" }
+                        }
+                    },
+                    LeaveRequestInput: {
+                        type: "object",
+                        required: ["tanggal_mulai", "tanggal_selesai", "alasan_cuti"],
+                        properties: {
+                            employee_id: { type: "integer", example: 2, description: "Opsional untuk Employee (otomatis dari akun login). Admin HR dapat menentukan ID karyawan." },
+                            tanggal_mulai: { type: "string", format: "date", example: "2026-06-10", description: "Tanggal mulai cuti (YYYY-MM-DD)" },
+                            tanggal_selesai: { type: "string", format: "date", example: "2026-06-12", description: "Tanggal selesai cuti (YYYY-MM-DD, harus >= tanggal_mulai dalam tahun yang sama)" },
+                            alasan_cuti: { type: "string", example: "Keperluan acara keluarga di luar kota.", description: "Alasan pengajuan cuti (minimal 3 karakter)" }
                         }
                     }
                 }

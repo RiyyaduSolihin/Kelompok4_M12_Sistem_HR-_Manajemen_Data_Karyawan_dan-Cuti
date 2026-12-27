@@ -163,7 +163,7 @@ class DatabaseSchemaGuard
                 tanggal_selesai DATE NOT NULL CHECK (tanggal_selesai >= tanggal_mulai),
                 jumlah_hari INTEGER NOT NULL CHECK (jumlah_hari > 0),
                 alasan_cuti TEXT NOT NULL,
-                status VARCHAR(20) NOT NULL DEFAULT 'menunggu' CHECK (status IN ('menunggu', 'disetujui', 'ditolak')),
+                status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'menunggu', 'disetujui', 'ditolak', 'approved', 'rejected')),
                 alasan_penolakan TEXT NULL,
                 created_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
