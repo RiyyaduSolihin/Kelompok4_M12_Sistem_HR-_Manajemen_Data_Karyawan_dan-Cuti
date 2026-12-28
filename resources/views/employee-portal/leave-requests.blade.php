@@ -3,28 +3,16 @@
 @section('title', 'Pengajuan Cuti - Araya Business Hub')
 
 @php
-    /*
-     * DATA CONTOH (sementara) — tampilan saja.
-     * Nanti diganti backend dengan data karyawan yang sedang login:
-     * - $tahun         : tahun jatah cuti yang ditampilkan
-     * - $quotaSummary  : ['jatah' => int, 'terpakai' => int, 'pending' => int, 'pending_count' => int, 'sisa' => int]
-     * - $leaveRequests : riwayat pengajuan cuti, setiap baris:
-     *     ['id', 'tanggal_mulai' (Y-m-d), 'tanggal_selesai' (Y-m-d), 'jumlah_hari',
-     *      'alasan_cuti', 'status' (pending|disetujui|ditolak), 'alasan_penolakan' (string|null)]
-     */
     $tahun = $tahun ?? (int) date('Y');
     $quotaSummary = $quotaSummary ?? [
-        'jatah' => 12,
-        'terpakai' => 3,
-        'pending' => 3,
-        'pending_count' => 1,
-        'sisa' => 9,
+        'is_set' => false,
+        'jatah' => 0,
+        'terpakai' => 0,
+        'pending' => 0,
+        'pending_count' => 0,
+        'sisa' => 0,
     ];
-    $leaveRequests = $leaveRequests ?? [
-        ['id' => 102, 'tanggal_mulai' => $tahun.'-11-16', 'tanggal_selesai' => $tahun.'-11-18', 'jumlah_hari' => 3, 'alasan_cuti' => 'Keperluan administrasi pribadi', 'status' => 'pending', 'alasan_penolakan' => null],
-        ['id' => 103, 'tanggal_mulai' => $tahun.'-09-02', 'tanggal_selesai' => $tahun.'-09-04', 'jumlah_hari' => 3, 'alasan_cuti' => 'Liburan keluarga', 'status' => 'ditolak', 'alasan_penolakan' => 'Jadwal rilis proyek kuartal 3 sedang berlangsung, mohon ajukan di bulan berikutnya.'],
-        ['id' => 101, 'tanggal_mulai' => $tahun.'-08-10', 'tanggal_selesai' => $tahun.'-08-12', 'jumlah_hari' => 3, 'alasan_cuti' => 'Acara keluarga di luar kota', 'status' => 'disetujui', 'alasan_penolakan' => null],
-    ];
+    $leaveRequests = $leaveRequests ?? [];
 
     $statusBadges = [
         'pending' => ['label' => 'Pending', 'bg' => 'bg-[var(--pending-bg)]', 'fg' => 'text-[var(--pending-fg)]', 'dot' => 'bg-[var(--pending-solid)]'],
@@ -87,6 +75,14 @@
                 </ul>
             </div>
             <button onclick="this.parentElement.remove()" class="text-[var(--danger-fg)] hover:opacity-75 text-lg font-bold cursor-pointer">&times;</button>
+        </div>
+    @endif
+
+    @if(isset($quotaSummary['is_set']) && ! $quotaSummary['is_set'])
+        <div class="bg-[var(--pending-bg)] border-l-4 border-[var(--pending-solid)] p-4 rounded-[var(--radius-sm)]">
+            <p class="text-sm font-semibold text-[var(--pending-fg)]">
+                Jatah cuti tahun {{ $tahun }} Anda belum diatur oleh Admin HR. Hubungi Admin HR untuk penetapan kuota cuti tahunan.
+            </p>
         </div>
     @endif
 
@@ -230,21 +226,32 @@
                                     <span class="text-[var(--text-muted)]">—</span>
                                 @endif
                             </td>
-                            <td class="py-4 pr-6 pl-4 text-right">
-                                <button
-                                    type="button"
-                                    onclick="openLeaveDetail(@js([
-                                        'id' => $leave['id'],
-                                        'periode' => $periode,
-                                        'jumlah_hari' => $leave['jumlah_hari'],
-                                        'alasan_cuti' => $leave['alasan_cuti'],
-                                        'status' => $badge['label'],
-                                        'keterangan' => $leave['status'] === 'pending' ? 'Menunggu persetujuan HR' : ($leave['alasan_penolakan'] ?? '—'),
-                                    ]))"
-                                    class="text-sm font-semibold text-[var(--primary)] hover:underline cursor-pointer"
-                                >
-                                    Lihat
-                                </button>
+                            <td class="py-4 pr-6 pl-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onclick="openLeaveDetail(@js([
+                                            'id' => $leave['id'],
+                                            'periode' => $periode,
+                                            'jumlah_hari' => $leave['jumlah_hari'],
+                                            'alasan_cuti' => $leave['alasan_cuti'],
+                                            'status' => $badge['label'],
+                                            'keterangan' => $leave['status'] === 'pending' ? 'Menunggu persetujuan HR' : ($leave['alasan_penolakan'] ?? '—'),
+                                        ]))"
+                                        class="text-sm font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                                    >
+                                        Lihat
+                                    </button>
+                                    @if($leave['status'] === 'pending')
+                                        <form action="{{ route('portal.leave-requests.destroy', $leave['id']) }}" method="POST" onsubmit="return confirm('Batalkan pengajuan cuti ini?')" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-sm font-semibold text-[var(--danger-fg)] hover:underline cursor-pointer">
+                                                Batalkan
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -264,7 +271,7 @@
         </div>
 
         <div class="p-4 px-6 border-t border-[var(--line)] flex items-center justify-between text-xs text-[var(--text-muted)]">
-            <span id="leave-footer-count">Menampilkan 1–{{ count($leaveRequests) }} dari {{ count($leaveRequests) }} pengajuan</span>
+            <span id="leave-footer-count">Menampilkan {{ count($leaveRequests) > 0 ? '1–'.count($leaveRequests) : '0' }} dari {{ count($leaveRequests) }} pengajuan</span>
             <div class="inline-flex items-center gap-1 font-head">
                 <span class="w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] cursor-not-allowed opacity-40">‹</span>
                 <span class="w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] bg-[var(--primary)] text-white font-semibold text-xs shadow-sm">1</span>
@@ -283,8 +290,7 @@
             <h3 class="text-lg font-bold font-head text-[var(--text)]">Ajukan cuti</h3>
             <p class="text-xs text-[var(--text-muted)] mt-0.5">Sisa cuti tersedia: <strong class="text-[var(--text)]">{{ $quotaSummary['sisa'] }} hari</strong></p>
         </div>
-        <!-- action diisi backend -->
-        <form action="#" method="POST" class="p-6 space-y-4">
+        <form action="{{ route('portal.leave-requests.store') }}" method="POST" class="p-6 space-y-4">
             @csrf
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

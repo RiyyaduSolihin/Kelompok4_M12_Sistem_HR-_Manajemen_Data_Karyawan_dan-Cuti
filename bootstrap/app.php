@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureEmployeeAuthenticated;
 use App\Http\Middleware\EnsureHrAuthenticated;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->alias([
             'hr.auth' => EnsureHrAuthenticated::class,
+            'employee.auth' => EnsureEmployeeAuthenticated::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

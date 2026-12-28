@@ -65,7 +65,7 @@
             </div>
 
             <!-- Tautan login karyawan -->
-            <a href="#" class="self-start mt-2 text-xs text-[var(--primary)] hover:underline">
+            <a href="{{ route('employee.login') }}" class="self-start mt-2 text-xs text-[var(--primary)] hover:underline">
                 Login untuk Karyawan
             </a>
 
