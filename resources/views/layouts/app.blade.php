@@ -72,7 +72,7 @@
                 </div>
                 <input 
                     type="text" 
-                    placeholder="Cari nama karyawan, NIK, atau departemen...." 
+                    placeholder="{{ $searchPlaceholder ?? 'Cari nama karyawan, NIK, atau departemen....' }}" 
                     class="w-full h-[40px] pl-9 pr-4 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-[var(--radius-sm)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)] transition"
                 >
             </div>
@@ -85,18 +85,24 @@
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"/>
                 </svg>
+                <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F59E0B] ring-2 ring-[var(--surface)]"></span>
             </button>
 
             <!-- Profil User -->
-            <div class="flex items-center gap-2.5 py-1 px-2 rounded-[var(--radius-sm)]">
+            @php
+                $hrEmployee = auth()->user()?->employee;
+            @endphp
+            <div class="flex items-center gap-2.5 py-1 pl-1 pr-3 rounded-full border border-[var(--line)]">
                 <div class="w-8 h-8 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] flex items-center justify-center font-semibold text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                     </svg>
                 </div>
                 <div class="hidden sm:flex flex-col leading-tight">
-                    <span class="text-sm font-semibold text-[var(--text)]">{{ auth()->user()->name ?? 'Admin HR' }}</span>
-                    @if(auth()->user()?->email)
+                    <span class="text-sm font-semibold text-[var(--text)]">Admin HR</span>
+                    @if($hrEmployee)
+                        <span class="text-[11px] text-[var(--text-muted)]">{{ $hrEmployee->nama }} · {{ $hrEmployee->nik }}</span>
+                    @elseif(auth()->user()?->email)
                         <span class="text-[11px] text-[var(--text-muted)]">{{ auth()->user()->email }}</span>
                     @endif
                 </div>
@@ -128,11 +134,11 @@
             <div class="space-y-6">
                 <!-- Group 1: Modul SDM & Cuti -->
                 <div>
-                    <h3 class="px-3 text-xs font-semibold text-[var(--text-muted)] tracking-wider mb-2 font-head">
+                    <h3 class="px-3 text-xs font-semibold text-[var(--text-muted)] tracking-wider mb-2 font-head uppercase">
                         Modul SDM &amp; Cuti
                     </h3>
                     @php
-                        $navActiveClass = 'flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm font-semibold bg-[var(--primary-soft)] text-[var(--primary)]';
+                        $navActiveClass = 'flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm font-semibold bg-[#EFF6FF] text-[#1E3A8A]';
                         $navIdleClass = 'flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm font-normal text-[var(--text)] hover:bg-[var(--surface-2)] transition';
                     @endphp
                     <nav class="space-y-1">
@@ -160,19 +166,27 @@
                             <span>Pengajuan cuti</span>
                         </a>
 
-                        <!-- Persetujuan cuti -->
-                        <a href="#" class="flex items-center gap-3 px-3 py-2 rounded-[var(--radius-sm)] text-sm font-normal text-[var(--text)] hover:bg-[var(--surface-2)] transition">
-                            <svg class="w-4 h-4 shrink-0 text-[var(--text-muted)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <!-- Persetujuan cuti (href diisi backend; $pendingApprovalCount = jumlah pengajuan pending) -->
+                        @php
+                            $isApprovalActive = ($activeMenu ?? null) === 'persetujuan-cuti';
+                        @endphp
+                        <a href="#" class="{{ $isApprovalActive ? $navActiveClass : $navIdleClass }}">
+                            <svg class="w-4 h-4 shrink-0 {{ $isApprovalActive ? '' : 'text-[var(--text-muted)]' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                             </svg>
-                            <span>Persetujuan cuti</span>
+                            <span class="flex-1">Persetujuan cuti</span>
+                            @if(! empty($pendingApprovalCount))
+                                <span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-bold flex items-center justify-center tabular-nums">
+                                    {{ $pendingApprovalCount }}
+                                </span>
+                            @endif
                         </a>
                     </nav>
                 </div>
 
                 <!-- Group 2: Pengaturan -->
                 <div>
-                    <h3 class="px-3 text-xs font-semibold text-[var(--text-muted)] tracking-wider mb-2 font-head">
+                    <h3 class="px-3 text-xs font-semibold text-[var(--text-muted)] tracking-wider mb-2 font-head uppercase">
                         Pengaturan
                     </h3>
                     <nav class="space-y-1">
@@ -186,10 +200,21 @@
                     </nav>
                 </div>
             </div>
+
+            <!-- Info Akun yang Sedang Login -->
+            <div class="mt-6 border border-[var(--line)] rounded-[var(--radius-sm)] px-3 py-2.5">
+                <p class="flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
+                    <span class="w-2 h-2 rounded-full bg-[var(--info-solid)]"></span>
+                    Masuk sebagai: Admin HR
+                </p>
+                <p class="mt-0.5 pl-4 text-xs text-[var(--text-muted)] truncate">
+                    {{ auth()->user()->email ?? 'hr@araya.com' }}@if($hrEmployee) · {{ $hrEmployee->nik }}@endif
+                </p>
+            </div>
         </aside>
 
         <!-- Area Konten Utama (Padding 16px di mobile < 640px, 24px di desktop, Lebar max 1280px rata tengah) -->
-        <main class="flex-1 p-4 sm:p-6 overflow-y-auto min-w-0">
+        <main class="flex-1 p-4 sm:p-6 overflow-y-auto min-w-0 bg-[#F8FAFC]">
             <div class="max-w-[1280px] mx-auto">
                 @yield('content')
             </div>
