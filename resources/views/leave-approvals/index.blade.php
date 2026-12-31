@@ -402,7 +402,6 @@
                 <p class="font-semibold">Status: Disetujui</p>
                 <p class="leading-relaxed">
                     Sisa cuti karyawan saat ini adalah <strong id="review-disetujui-sisa"></strong><span id="review-disetujui-jatah"></span>.
-                    Data cuti ini sudah tersedia pada kontrak <code class="font-mono text-xs font-bold">GET /api/leaves/approved</code> untuk Modul M13.
                 </p>
             </div>
 
