@@ -10,6 +10,7 @@ use App\Support\DatabaseSchemaGuard;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 class LeaveRequestController extends Controller
@@ -484,6 +485,317 @@ class LeaveRequestController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Pengajuan cuti berstatus pending berhasil dibatalkan.',
+        ], 200);
+    }
+
+    /**
+     * PATCH /api/leave-requests/{id}/approve | /api/pengajuan-cuti/{id}/approve | /api/pengajuan-cuti/{id}/setujui | /api/leaves/{id}/approve
+     * Menyetujui pengajuan cuti yang berstatus pending dan otomatis memotong sisa_cuti pada tabel leave_quotas
+     * secara atomik dalam transaksi database — HANYA Admin HR (M12-US5).
+     */
+    public function approve(Request $request, string $id): JsonResponse
+    {
+        $auth = AuthController::resolveAuth($request);
+
+        if (! $auth['authenticated']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
+            ], 401);
+        }
+
+        if (! $auth['is_hr']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak: Hanya Admin HR yang dapat menyetujui pengajuan cuti.',
+            ], 403);
+        }
+
+        $result = DatabaseSchemaGuard::run(function () use ($id) {
+            return DB::transaction(function () use ($id) {
+                $leaveRequest = LeaveRequest::with('employee:id,nik,nama,jabatan,divisi,status_kerja')
+                    ->lockForUpdate()
+                    ->find($id);
+
+                if (! $leaveRequest) {
+                    return ['status' => 404, 'body' => [
+                        'success' => false,
+                        'message' => 'Data pengajuan cuti tidak ditemukan.',
+                    ]];
+                }
+
+                if (! $leaveRequest->isPending()) {
+                    return ['status' => 422, 'body' => [
+                        'success' => false,
+                        'message' => "Pengajuan cuti ini sudah diproses sebelumnya dengan status '{$leaveRequest->status}'.",
+                        'errors' => [
+                            'status' => ["Pengajuan cuti dengan status '{$leaveRequest->status}' tidak dapat disetujui kembali."],
+                        ],
+                    ]];
+                }
+
+                $tahun = $leaveRequest->tanggal_mulai instanceof Carbon
+                    ? (int) $leaveRequest->tanggal_mulai->year
+                    : (int) Carbon::parse((string) $leaveRequest->tanggal_mulai)->year;
+
+                $quota = LeaveQuota::where('employee_id', $leaveRequest->employee_id)
+                    ->where('tahun', $tahun)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $quota) {
+                    return ['status' => 422, 'body' => [
+                        'success' => false,
+                        'message' => "Jatah cuti tahun {$tahun} untuk karyawan ini belum diatur.",
+                        'errors' => [
+                            'sisa_cuti' => ["Jatah cuti tahun {$tahun} untuk karyawan ini belum diatur oleh Admin HR."],
+                        ],
+                    ]];
+                }
+
+                $jumlahHari = (int) $leaveRequest->jumlah_hari;
+                $sisaSebelum = (int) $quota->sisa_cuti;
+
+                if ($sisaSebelum < $jumlahHari) {
+                    return ['status' => 422, 'body' => [
+                        'success' => false,
+                        'message' => "Sisa cuti karyawan tidak mencukupi untuk disetujui. Dibutuhkan {$jumlahHari} hari, sisa cuti tersedia {$sisaSebelum} hari.",
+                        'errors' => [
+                            'sisa_cuti' => ["Sisa cuti karyawan tidak mencukupi ({$sisaSebelum} hari tersedia, dibutuhkan {$jumlahHari} hari)."],
+                        ],
+                    ]];
+                }
+
+                // Potong sisa_cuti secara otomatis dan ubah status menjadi 'disetujui'
+                $quota->sisa_cuti = $sisaSebelum - $jumlahHari;
+                $quota->save();
+
+                $leaveRequest->status = LeaveRequest::STATUS_APPROVED;
+                $leaveRequest->alasan_penolakan = null;
+                $leaveRequest->save();
+
+                $leaveRequest->load('employee:id,nik,nama,jabatan,divisi,status_kerja');
+
+                return ['status' => 200, 'body' => [
+                    'success' => true,
+                    'message' => "Pengajuan cuti disetujui. Sisa cuti karyawan otomatis dipotong {$jumlahHari} hari (sisa saat ini: {$quota->sisa_cuti} hari).",
+                    'data' => $leaveRequest,
+                    'leave_quota' => [
+                        'id' => $quota->id,
+                        'employee_id' => $quota->employee_id,
+                        'tahun' => (int) $quota->tahun,
+                        'jatah_cuti' => (int) $quota->jatah_cuti,
+                        'sisa_cuti_sebelum' => $sisaSebelum,
+                        'sisa_cuti' => (int) $quota->sisa_cuti,
+                        'cuti_terpakai' => $quota->cuti_terpakai,
+                    ],
+                ]];
+            });
+        });
+
+        return response()->json($result['body'], $result['status']);
+    }
+
+    /**
+     * PATCH /api/leave-requests/{id}/reject | /api/pengajuan-cuti/{id}/reject | /api/pengajuan-cuti/{id}/tolak | /api/leaves/{id}/reject
+     * Menolak pengajuan cuti yang berstatus pending dengan wajib mencatat alasan_penolakan.
+     * Tidak memotong sisa_cuti karyawan — HANYA Admin HR (M12-US5).
+     */
+    public function reject(Request $request, string $id): JsonResponse
+    {
+        $auth = AuthController::resolveAuth($request);
+
+        if (! $auth['authenticated']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated. Silakan login terlebih dahulu.',
+            ], 401);
+        }
+
+        if (! $auth['is_hr']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak: Hanya Admin HR yang dapat menolak pengajuan cuti.',
+            ], 403);
+        }
+
+        $rawReason = $request->input('alasan_penolakan');
+        $trimmedReason = is_string($rawReason) ? trim($rawReason) : $rawReason;
+
+        $validator = Validator::make(['alasan_penolakan' => $trimmedReason], [
+            'alasan_penolakan' => ['required', 'string', 'min:3', 'max:1000'],
+        ], [
+            'alasan_penolakan.required' => 'Alasan penolakan wajib diisi saat menolak pengajuan cuti.',
+            'alasan_penolakan.string' => 'Alasan penolakan harus berupa teks.',
+            'alasan_penolakan.min' => 'Alasan penolakan minimal 3 karakter.',
+            'alasan_penolakan.max' => 'Alasan penolakan maksimal 1000 karakter.',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi penolakan cuti gagal. Alasan penolakan wajib diisi.',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $result = DatabaseSchemaGuard::run(function () use ($id, $trimmedReason) {
+            return DB::transaction(function () use ($id, $trimmedReason) {
+                $leaveRequest = LeaveRequest::with('employee:id,nik,nama,jabatan,divisi,status_kerja')
+                    ->lockForUpdate()
+                    ->find($id);
+
+                if (! $leaveRequest) {
+                    return ['status' => 404, 'body' => [
+                        'success' => false,
+                        'message' => 'Data pengajuan cuti tidak ditemukan.',
+                    ]];
+                }
+
+                if (! $leaveRequest->isPending()) {
+                    return ['status' => 422, 'body' => [
+                        'success' => false,
+                        'message' => "Pengajuan cuti ini sudah diproses sebelumnya dengan status '{$leaveRequest->status}'.",
+                        'errors' => [
+                            'status' => ["Pengajuan cuti dengan status '{$leaveRequest->status}' tidak dapat ditolak."],
+                        ],
+                    ]];
+                }
+
+                $leaveRequest->status = LeaveRequest::STATUS_REJECTED;
+                $leaveRequest->alasan_penolakan = $trimmedReason;
+                $leaveRequest->save();
+
+                $tahun = $leaveRequest->tanggal_mulai instanceof Carbon
+                    ? (int) $leaveRequest->tanggal_mulai->year
+                    : (int) Carbon::parse((string) $leaveRequest->tanggal_mulai)->year;
+
+                $quota = LeaveQuota::where('employee_id', $leaveRequest->employee_id)
+                    ->where('tahun', $tahun)
+                    ->first();
+
+                return ['status' => 200, 'body' => [
+                    'success' => true,
+                    'message' => 'Pengajuan cuti berhasil ditolak dengan alasan penolakan tercatat. Sisa cuti karyawan tidak berkurang.',
+                    'data' => $leaveRequest->fresh('employee:id,nik,nama,jabatan,divisi,status_kerja'),
+                    'leave_quota' => $quota ? [
+                        'id' => $quota->id,
+                        'employee_id' => $quota->employee_id,
+                        'tahun' => (int) $quota->tahun,
+                        'jatah_cuti' => (int) $quota->jatah_cuti,
+                        'sisa_cuti' => (int) $quota->sisa_cuti,
+                        'cuti_terpakai' => $quota->cuti_terpakai,
+                    ] : null,
+                ]];
+            });
+        });
+
+        return response()->json($result['body'], $result['status']);
+    }
+
+    /**
+     * GET /api/leaves/approved | /api/leave-requests/approved | /api/pengajuan-cuti/disetujui
+     * Kontrak Antarmodul M12 -> M13 (Presensi & Kehadiran):
+     * Mengembalikan daftar seluruh pengajuan cuti yang berstatus 'disetujui' beserta
+     * field kontrak: employee_id, nik, nama, tanggal_mulai, tanggal_selesai, jumlah_hari, status.
+     * Mendukung filter opsional: ?tanggal=YYYY-MM-DD, ?tanggal_mulai=, ?tanggal_selesai=, ?employee_id=, ?tahun=.
+     */
+    public function approved(Request $request): JsonResponse
+    {
+        $auth = AuthController::resolveAuth($request);
+
+        if (! $auth['authenticated']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated. Silakan login terlebih dahulu (sertakan Authorization: Bearer <token> atau header X-User-Role).',
+            ], 401);
+        }
+
+        if (! $auth['is_hr']) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akses ditolak: Hanya HR / layanan integrasi terotorisasi yang dapat mengambil daftar seluruh cuti disetujui.',
+            ], 403);
+        }
+
+        $filterValidator = Validator::make($request->only(['tanggal', 'tanggal_mulai', 'tanggal_selesai', 'tahun', 'employee_id']), [
+            'tanggal' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_mulai' => ['nullable', 'date_format:Y-m-d'],
+            'tanggal_selesai' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:tanggal_mulai'],
+            'tahun' => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'employee_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        if ($filterValidator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Parameter filter cuti disetujui tidak valid.',
+                'errors' => $filterValidator->errors(),
+            ], 422);
+        }
+
+        $approvedLeaves = DatabaseSchemaGuard::run(function () use ($request) {
+            $query = LeaveRequest::with('employee:id,nik,nama,jabatan,divisi,status_kerja')
+                ->whereHas('employee')
+                ->whereIn('status', [LeaveRequest::STATUS_APPROVED, 'approved']);
+
+            if ($request->filled('employee_id')) {
+                $query->where('employee_id', (int) $request->query('employee_id'));
+            }
+
+            if ($request->filled('tahun')) {
+                $query->whereYear('tanggal_mulai', (int) $request->query('tahun'));
+            }
+
+            // Filter tanggal tunggal: karyawan yang sedang cuti pada tanggal tersebut (M13 presensi harian)
+            if ($request->filled('tanggal')) {
+                $targetDate = (string) $request->query('tanggal');
+                $query->whereDate('tanggal_mulai', '<=', $targetDate)
+                    ->whereDate('tanggal_selesai', '>=', $targetDate);
+            }
+
+            // Filter rentang tanggal: cuti yang beririsan dengan rentang periode tertentu
+            if ($request->filled('tanggal_mulai') && $request->filled('tanggal_selesai')) {
+                $query->whereDate('tanggal_mulai', '<=', (string) $request->query('tanggal_selesai'))
+                    ->whereDate('tanggal_selesai', '>=', (string) $request->query('tanggal_mulai'));
+            } elseif ($request->filled('tanggal_mulai')) {
+                $query->whereDate('tanggal_selesai', '>=', (string) $request->query('tanggal_mulai'));
+            } elseif ($request->filled('tanggal_selesai')) {
+                $query->whereDate('tanggal_mulai', '<=', (string) $request->query('tanggal_selesai'));
+            }
+
+            return $query->orderBy('tanggal_mulai', 'asc')
+                ->orderBy('id', 'asc')
+                ->get()
+                ->map(function (LeaveRequest $item) {
+                    $startStr = $item->tanggal_mulai instanceof Carbon
+                        ? $item->tanggal_mulai->toDateString()
+                        : substr((string) $item->tanggal_mulai, 0, 10);
+                    $endStr = $item->tanggal_selesai instanceof Carbon
+                        ? $item->tanggal_selesai->toDateString()
+                        : substr((string) $item->tanggal_selesai, 0, 10);
+
+                    return [
+                        'id' => $item->id,
+                        'employee_id' => (int) $item->employee_id,
+                        'nik' => $item->employee?->nik,
+                        'nama' => $item->employee?->nama,
+                        'jabatan' => $item->employee?->jabatan,
+                        'divisi' => $item->employee?->divisi,
+                        'tanggal_mulai' => $startStr,
+                        'tanggal_selesai' => $endStr,
+                        'jumlah_hari' => (int) $item->jumlah_hari,
+                        'alasan_cuti' => $item->alasan_cuti,
+                        'status' => LeaveRequest::STATUS_APPROVED,
+                    ];
+                })
+                ->values();
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Daftar pengajuan cuti yang disetujui berhasil diambil.',
+            'data' => $approvedLeaves,
         ], 200);
     }
 }

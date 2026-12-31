@@ -85,14 +85,30 @@ Route::apiResource('jatah-cuti', LeaveQuotaController::class)->names('api.jatah-
 
 /*
 |--------------------------------------------------------------------------
-| 6. Endpoint Pengajuan Cuti Karyawan (M12-US4)
+| 6. Endpoint Pengajuan & Persetujuan Cuti + Kontrak M13 (M12-US4 & M12-US5)
+|    - GET /api/leaves/approved: Kontrak data cuti disetujui ke Modul M13 (Hanya HR)
+|    - PATCH /api/leave-requests/{id}/approve: Setujui cuti & potong sisa_cuti otomatis (Hanya HR)
+|    - PATCH /api/leave-requests/{id}/reject: Tolak cuti & catat alasan_penolakan (Hanya HR)
 |    - GET /api/leave-requests & /api/pengajuan-cuti: HR (semua), Employee (milik sendiri)
 |    - GET /api/employees/{employeeId}/leave-requests & /api/karyawan/{employeeId}/pengajuan-cuti
-|    - POST /api/leave-requests & /api/pengajuan-cuti: Pengajuan cuti baru (status 'pending',
-|      validasi kecukupan sisa_cuti & rentang tanggal tidak bertabrakan)
+|    - POST /api/leave-requests & /api/pengajuan-cuti: Pengajuan cuti baru (status 'pending')
 |    - DELETE /api/leave-requests/{id} & /api/pengajuan-cuti/{id}: Batalkan pengajuan pending
 |--------------------------------------------------------------------------
 */
+Route::get('/leaves/approved', [LeaveRequestController::class, 'approved']);
+Route::get('/leave-requests/approved', [LeaveRequestController::class, 'approved']);
+Route::get('/pengajuan-cuti/disetujui', [LeaveRequestController::class, 'approved']);
+
+Route::patch('/leave-requests/{id}/approve', [LeaveRequestController::class, 'approve']);
+Route::patch('/pengajuan-cuti/{id}/approve', [LeaveRequestController::class, 'approve']);
+Route::patch('/pengajuan-cuti/{id}/setujui', [LeaveRequestController::class, 'approve']);
+Route::patch('/leaves/{id}/approve', [LeaveRequestController::class, 'approve']);
+
+Route::patch('/leave-requests/{id}/reject', [LeaveRequestController::class, 'reject']);
+Route::patch('/pengajuan-cuti/{id}/reject', [LeaveRequestController::class, 'reject']);
+Route::patch('/pengajuan-cuti/{id}/tolak', [LeaveRequestController::class, 'reject']);
+Route::patch('/leaves/{id}/reject', [LeaveRequestController::class, 'reject']);
+
 Route::get('/employees/{employeeId}/leave-requests', [LeaveRequestController::class, 'byEmployee']);
 Route::get('/karyawan/{employeeId}/pengajuan-cuti', [LeaveRequestController::class, 'byEmployee']);
 

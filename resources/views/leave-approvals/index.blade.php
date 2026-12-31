@@ -288,8 +288,8 @@
                                         'badge_class' => $badge['bg'].' '.$badge['fg'],
                                         'badge_dot' => $badge['dot'],
                                         'alasan_penolakan' => $leave['alasan_penolakan'],
-                                        'approve_url' => '#',
-                                        'reject_url' => '#',
+                                        'approve_url' => $leave['approve_url'] ?? route('persetujuan-cuti.approve', $leave['id']),
+                                        'reject_url' => $leave['reject_url'] ?? route('persetujuan-cuti.reject', $leave['id']),
                                     ]))"
                                     class="{{ $leave['status'] === 'pending'
                                         ? 'inline-flex items-center h-[32px] px-4 rounded-[var(--radius-sm)] bg-[#1E3A8A] text-white text-[13px] font-semibold hover:bg-[#1E40AF]'
@@ -310,7 +310,7 @@
         </div>
 
         <div class="p-4 px-6 border-t border-[#E2E8F0] flex items-center justify-between text-[13px] text-[#475569]">
-            <span id="approval-footer-count">Menampilkan 1–{{ $pendingCount }} dari {{ $pendingCount }} pengajuan pending</span>
+            <span id="approval-footer-count">{{ $pendingCount > 0 ? 'Menampilkan 1–'.$pendingCount.' dari '.$pendingCount.' pengajuan pending' : 'Menampilkan 0 pengajuan pending' }}</span>
             <div class="inline-flex items-center gap-1 font-head">
                 <span class="w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] text-[var(--text-muted)] cursor-not-allowed opacity-40">‹</span>
                 <span class="w-7 h-7 flex items-center justify-center rounded-[var(--radius-sm)] bg-[#1E3A8A] text-white font-semibold text-xs shadow-sm">1</span>

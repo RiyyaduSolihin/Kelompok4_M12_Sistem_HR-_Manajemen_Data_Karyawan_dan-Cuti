@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\JatahCutiController;
 use App\Http\Controllers\KaryawanController;
+use App\Http\Controllers\PersetujuanCutiController;
 use App\Http\Controllers\PortalCutiController;
 use App\Http\Controllers\WebAuthController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,12 @@ Route::middleware('hr.auth')->group(function () {
     Route::get('/jatah-cuti', [JatahCutiController::class, 'index'])->name('jatah-cuti.index');
     Route::post('/jatah-cuti/inisialisasi', [JatahCutiController::class, 'initialize'])->name('jatah-cuti.initialize');
     Route::put('/jatah-cuti/{employeeId}', [JatahCutiController::class, 'upsert'])->name('jatah-cuti.upsert');
+
+    // Halaman persetujuan cuti HR (M12-US5 — terhubung ke backend & kontrak M13)
+    Route::get('/persetujuan-cuti', [PersetujuanCutiController::class, 'index'])->name('persetujuan-cuti.index');
+    Route::patch('/persetujuan-cuti/{id}/approve', [PersetujuanCutiController::class, 'approve'])->name('persetujuan-cuti.approve');
+    Route::patch('/persetujuan-cuti/{id}/reject', [PersetujuanCutiController::class, 'reject'])->name('persetujuan-cuti.reject');
+    Route::get('/persetujuan-cuti/kontrak-m13', [PersetujuanCutiController::class, 'm13Contract'])->name('persetujuan-cuti.m13-contract');
 
     // Menyimpan data karyawan baru
     Route::post('/karyawan', [KaryawanController::class, 'store'])->name('karyawan.store');

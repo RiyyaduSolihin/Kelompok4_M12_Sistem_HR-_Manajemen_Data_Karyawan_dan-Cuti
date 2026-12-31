@@ -76,7 +76,8 @@
                 { name: "3. Data Karyawan / Employees (Identik)", description: "HR dapat mengambil seluruh data karyawan; User biasa hanya dapat mengambil datanya sendiri" },
                 { name: "4. Deaktivasi Karyawan (Hanya HR)", description: "Menonaktifkan karyawan dan mencatat tanggal berhenti tanpa hard delete" },
                 { name: "5. Jatah Cuti Tahunan (M12-US3)", description: "Pengaturan jatah cuti tahunan per karyawan (standar 12 hari/tahun), sinkronisasi sisa cuti, dan validasi bilangan bulat positif" },
-                { name: "6. Pengajuan Cuti Karyawan (M12-US4)", description: "Pengajuan cuti karyawan (status awal 'pending') dengan validasi kecukupan sisa_cuti dan rentang tanggal tidak bertabrakan" }
+                { name: "6. Pengajuan Cuti Karyawan (M12-US4)", description: "Pengajuan cuti karyawan (status awal 'pending') dengan validasi kecukupan sisa_cuti dan rentang tanggal tidak bertabrakan" },
+                { name: "7. Persetujuan Cuti & Kontrak M13 (M12-US5)", description: "Persetujuan/penolakan cuti oleh Admin HR (otomatis potong sisa_cuti / catat alasan_penolakan) serta kontrak /api/leaves/approved ke Modul M13" }
             ],
             paths: {
                 "/api/login": {
@@ -489,6 +490,73 @@
                             "200": { description: "Riwayat pengajuan cuti karyawan berhasil diambil" },
                             "403": { description: "Employee mencoba melihat pengajuan cuti karyawan lain" },
                             "404": { description: "Data karyawan tidak ditemukan" }
+                        }
+                    }
+                },
+                "/api/leave-requests/{id}/approve": {
+                    patch: {
+                        tags: ["7. Persetujuan Cuti & Kontrak M13 (M12-US5)"],
+                        summary: "Menyetujui pengajuan cuti & otomatis memotong sisa_cuti — HANYA HR",
+                        description: "Identik dengan `PATCH /api/pengajuan-cuti/{id}/setujui` dan `PATCH /api/leaves/{id}/approve`. Mengubah status `pending` menjadi `disetujui` dan memotong `sisa_cuti` pada `leave_quotas` secara atomik.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        responses: {
+                            "200": { description: "Pengajuan cuti disetujui dan sisa_cuti berhasil dipotong" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Akses ditolak: Hanya Admin HR yang dapat menyetujui cuti" },
+                            "404": { description: "Data pengajuan cuti tidak ditemukan" },
+                            "422": { description: "Pengajuan sudah diproses sebelumnya atau sisa_cuti tidak mencukupi" }
+                        }
+                    }
+                },
+                "/api/leave-requests/{id}/reject": {
+                    patch: {
+                        tags: ["7. Persetujuan Cuti & Kontrak M13 (M12-US5)"],
+                        summary: "Menolak pengajuan cuti & wajib mencatat alasan_penolakan — HANYA HR",
+                        description: "Identik dengan `PATCH /api/pengajuan-cuti/{id}/tolak` dan `PATCH /api/leaves/{id}/reject`. Mengubah status `pending` menjadi `ditolak` tanpa mengurangi `sisa_cuti` karyawan.",
+                        parameters: [
+                            { name: "id", in: "path", required: true, schema: { type: "integer", example: 1 } }
+                        ],
+                        requestBody: {
+                            required: true,
+                            content: {
+                                "application/json": {
+                                    schema: {
+                                        type: "object",
+                                        required: ["alasan_penolakan"],
+                                        properties: {
+                                            alasan_penolakan: { type: "string", example: "Jadwal rilis proyek sedang padat, silakan ajukan pada minggu berikutnya." }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        responses: {
+                            "200": { description: "Pengajuan cuti ditolak dengan alasan penolakan tercatat" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Akses ditolak: Hanya Admin HR yang dapat menolak cuti" },
+                            "404": { description: "Data pengajuan cuti tidak ditemukan" },
+                            "422": { description: "Alasan penolakan kosong atau pengajuan sudah diproses sebelumnya" }
+                        }
+                    }
+                },
+                "/api/leaves/approved": {
+                    get: {
+                        tags: ["7. Persetujuan Cuti & Kontrak M13 (M12-US5)"],
+                        summary: "Kontrak Antarmodul M12 -> M13: Daftar cuti berstatus disetujui — HANYA HR",
+                        description: "Alias: `GET /api/leave-requests/approved`, `GET /api/pengajuan-cuti/disetujui`. Mengembalikan field kontrak: `employee_id`, `nik`, `nama`, `tanggal_mulai`, `tanggal_selesai`, `jumlah_hari`, `status` (`disetujui`).",
+                        parameters: [
+                            { name: "tanggal", in: "query", required: false, description: "Filter karyawan yang sedang cuti pada tanggal tertentu (YYYY-MM-DD)", schema: { type: "string", format: "date", example: "2026-06-11" } },
+                            { name: "tanggal_mulai", in: "query", required: false, schema: { type: "string", format: "date" } },
+                            { name: "tanggal_selesai", in: "query", required: false, schema: { type: "string", format: "date" } },
+                            { name: "tahun", in: "query", required: false, schema: { type: "integer", example: 2026 } },
+                            { name: "employee_id", in: "query", required: false, schema: { type: "integer", example: 2 } }
+                        ],
+                        responses: {
+                            "200": { description: "Daftar pengajuan cuti disetujui berhasil diambil" },
+                            "401": { description: "Unauthenticated" },
+                            "403": { description: "Akses ditolak (Bukan HR)" }
                         }
                     }
                 }

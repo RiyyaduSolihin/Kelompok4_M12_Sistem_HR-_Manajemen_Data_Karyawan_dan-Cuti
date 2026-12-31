@@ -166,11 +166,22 @@
                             <span>Pengajuan cuti</span>
                         </a>
 
-                        <!-- Persetujuan cuti (href diisi backend; $pendingApprovalCount = jumlah pengajuan pending) -->
+                        <!-- Persetujuan cuti -->
                         @php
-                            $isApprovalActive = ($activeMenu ?? null) === 'persetujuan-cuti';
+                            $isApprovalActive = ($activeMenu ?? null) === 'persetujuan-cuti' || request()->routeIs('persetujuan-cuti.*');
+                            if (! isset($pendingApprovalCount) && auth()->check()) {
+                                try {
+                                    $pendingQuery = \App\Models\LeaveRequest::whereIn('status', \App\Models\LeaveRequest::PENDING_STATUSES);
+                                    if (auth()->user()?->employee_id) {
+                                        $pendingQuery->where('employee_id', '!=', auth()->user()->employee_id);
+                                    }
+                                    $pendingApprovalCount = $pendingQuery->count();
+                                } catch (\Throwable) {
+                                    $pendingApprovalCount = 0;
+                                }
+                            }
                         @endphp
-                        <a href="#" class="{{ $isApprovalActive ? $navActiveClass : $navIdleClass }}">
+                        <a href="{{ route('persetujuan-cuti.index') }}" class="{{ $isApprovalActive ? $navActiveClass : $navIdleClass }}">
                             <svg class="w-4 h-4 shrink-0 {{ $isApprovalActive ? '' : 'text-[var(--text-muted)]' }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                             </svg>
